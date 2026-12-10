@@ -1,0 +1,58 @@
+{
+  "name": "zylen-cms",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "predev": "npm run cms:migrate",
+    "build": "next build",
+    "prebuild": "npm run cms:migrate",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "payload": "payload",
+    "cms:migrate": "payload migrate",
+    "cms:migrate:status": "payload migrate:status",
+    "cms:migrate:down": "payload migrate:down",
+    "cms:migrate:create": "payload migrate:create",
+    "cms:generate:types": "payload generate:types",
+    "cms:generate:importmap": "payload generate:importmap",
+    "cms:create-platform-admin": "payload run scripts/create-platform-admin.ts"
+  },
+  "dependencies": {
+    "@payloadcms/db-postgres": "3.95.0",
+    "@payloadcms/next": "3.95.0",
+    "@payloadcms/plugin-multi-tenant": "3.95.0",
+    "@payloadcms/richtext-lexical": "3.95.0",
+    "@payloadcms/ui": "3.95.0",
+    "graphql": "16.15.0",
+    "next": "16.5.0",
+    "payload": "3.95.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  }
+}
