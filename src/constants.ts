@@ -3,6 +3,7 @@ export const ORGANISATIONS_SLUG = 'organisations';
 export const USERS_SLUG = 'users';
 export const ARTICLES_SLUG = 'articles';
 export const API_KEYS_SLUG = 'api-keys';
+export const MEDIA_SLUG = 'media';
 
 /** Name of the tenant field on tenant-scoped collections, and of the users' membership array. */
 export const TENANT_FIELD = 'organisation';

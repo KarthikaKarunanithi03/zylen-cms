@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload';
 import { isLoggedIn } from '../access/roles';
-import { ARTICLES_SLUG } from '../constants';
+import { ARTICLES_SLUG, MEDIA_SLUG } from '../constants';
 import { slugify } from '../lib/slug';
 
 /**
@@ -42,6 +42,19 @@ export const Articles: CollectionConfig = {
       },
     },
     { name: 'summary', type: 'textarea', admin: { description: 'One or two sentences for article lists.' } },
+    {
+      name: 'coverImage',
+      type: 'upload',
+      relationTo: MEDIA_SLUG,
+      label: 'Cover image',
+      admin: { description: 'Shown in article lists and at the top of the article. Wide images (16:9) work best.' },
+      // Only images from the article's own organisation.
+      filterOptions: ({ data }) => {
+        const org = (data as { organisation?: unknown } | undefined)?.organisation;
+        const id = org && typeof org === 'object' && 'id' in org ? (org as { id: unknown }).id : org;
+        return id == null ? true : { organisation: { equals: id } };
+      },
+    },
     { name: 'body', type: 'richText', required: true },
     {
       name: 'publishedAt',

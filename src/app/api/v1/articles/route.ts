@@ -1,5 +1,5 @@
 /* GET /api/v1/articles?page=&limit= — the key's organisation's published articles, newest first. */
-import { ARTICLES_SLUG, authenticate, json, publishedWhere, serialiseArticle } from '@/lib/public-api';
+import { ARTICLES_SLUG, authenticate, json, loadImages, publishedWhere, serialiseArticle } from '@/lib/public-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,8 +23,9 @@ export async function GET(request: Request) {
     draft: false,
     overrideAccess: true,
   });
+  const images = await loadImages(payload, organisation.id, result.docs, false, new URL(request.url).origin);
   return json({
-    articles: result.docs.map((a) => serialiseArticle(a, organisation, false)),
+    articles: result.docs.map((a) => serialiseArticle(a, organisation, false, images)),
     page: result.page,
     totalPages: result.totalPages,
     total: result.totalDocs,

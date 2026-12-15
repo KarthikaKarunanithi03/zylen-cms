@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lexicalToHtml, safeUrl } from '@/lib/lexical-html';
+import { imageIds, lexicalToHtml, safeUrl } from '@/lib/lexical-html';
 
 const doc = (...children: unknown[]) => ({ root: { type: 'root', children } });
 const p = (...children: unknown[]) => ({ type: 'paragraph', children });
@@ -31,6 +31,36 @@ describe('lexicalToHtml', () => {
     expect(lexicalToHtml(link('javascript:alert(1)'))).toBe('<p>go</p>');
     expect(safeUrl('mailto:a@b.c')).toBe('mailto:a@b.c');
     expect(safeUrl('data:text/html,x')).toBeNull();
+  });
+
+  describe('images', () => {
+    const upload = (value: unknown, relationTo = 'media') => ({ type: 'upload', relationTo, value });
+    const images: Record<string, { url: string; alt: string; width?: number; height?: number; caption?: string | null }> = {
+      '7': { url: 'https://blob.example/a.jpg', alt: 'A "quoted" <alt>', width: 1600, height: 900, caption: 'Our <clinic>' },
+      '8': { url: 'javascript:alert(1)', alt: 'bad' },
+      '9': { url: '/relative.jpg', alt: 'relative' },
+    };
+    const image = (id: string | number) => images[String(id)];
+
+    it('renders a resolved image as an escaped figure', () => {
+      expect(lexicalToHtml(doc(upload(7)), { image })).toBe(
+        '<figure><img src="https://blob.example/a.jpg" alt="A &quot;quoted&quot; &lt;alt&gt;" width="1600" height="900" loading="lazy" decoding="async"><figcaption>Our &lt;clinic&gt;</figcaption></figure>',
+      );
+      expect(lexicalToHtml(doc(upload({ id: 7 })), { image })).toContain('<figure><img src="https://blob.example/a.jpg"');
+    });
+
+    it('drops images that are unknown, from another collection, or have unsafe URLs', () => {
+      expect(lexicalToHtml(doc(upload(1)), { image })).toBe('');
+      expect(lexicalToHtml(doc(upload(7, 'users')), { image })).toBe('');
+      expect(lexicalToHtml(doc(upload(8)), { image })).toBe('');
+      expect(lexicalToHtml(doc(upload(9)), { image })).toBe('');
+      expect(lexicalToHtml(doc(upload(7)))).toBe('');
+    });
+
+    it('collects image ids for one lookup', () => {
+      expect(imageIds(doc(p(t('x')), upload(7), upload({ id: 9 }), upload(7), upload(3, 'users')))).toEqual([7, 9]);
+      expect(imageIds(null)).toEqual([]);
+    });
   });
 
   it('handles empty or invalid input', () => {

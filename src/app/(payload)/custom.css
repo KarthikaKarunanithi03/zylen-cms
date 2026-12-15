@@ -1,0 +1,94 @@
+/*
+ * Zylen branding for the Payload admin. Payload's own styles sit in a CSS cascade layer, so these
+ * unlayered rules win without !important. Colours match the organisation sign-in pages
+ * (src/app/(site)/site.css).
+ */
+:root {
+  --zylen-ink: #1b1f24;
+  --zylen-muted: #5b6470;
+  --zylen-line: #d9dde3;
+  --zylen-accent: #1f5fbf;
+  --zylen-accent-hover: #194f9f;
+  --zylen-bg: #f5f6f8;
+}
+
+/* ---------- Brand marks ---------- */
+.zylen-logo { display: flex; align-items: center; gap: 0.75rem; }
+.zylen-logo__mark,
+.zylen-icon {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--zylen-accent);
+  color: #fff;
+  font-weight: 700;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1;
+}
+.zylen-logo__mark { width: 2.75rem; height: 2.75rem; font-size: 1.5rem; }
+.zylen-icon { width: 1.75rem; height: 1.75rem; font-size: 1rem; border-radius: 7px; }
+.zylen-logo__word { font-size: 1.6rem; font-weight: 700; color: var(--zylen-ink); letter-spacing: -0.01em; }
+.zylen-logo__cms { color: var(--zylen-accent); }
+
+/* ---------- Sign-in, forgot-password and reset pages ---------- */
+.template-minimal {
+  background: var(--zylen-bg);
+  min-height: 100dvh;
+}
+.template-minimal__wrap {
+  background: #fff;
+  border: 1px solid var(--zylen-line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px rgb(16 24 40 / 0.06);
+  padding: 2.5rem 2.25rem 2rem;
+  max-width: 27rem;
+}
+.login__brand { margin-bottom: 1.75rem; display: flex; justify-content: flex-start; }
+
+.zylen-login-intro h1 { font-size: 1.3rem; margin: 0 0 0.35rem; color: var(--zylen-ink); }
+.zylen-login-intro p { margin: 0 0 1.5rem; color: var(--zylen-muted); font-size: 0.95rem; line-height: 1.5; }
+
+.login__form .field-label { font-weight: 600; color: var(--zylen-ink); }
+.login__form input {
+  border-radius: 8px;
+  border-color: var(--zylen-line);
+  background: #fff;
+}
+.login__form input:focus,
+.login__form input:focus-visible {
+  border-color: var(--zylen-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zylen-accent) 25%, transparent);
+  outline: none;
+}
+.login__form a { color: var(--zylen-accent); font-size: 0.9rem; }
+
+.zylen-login-foot {
+  margin: 1.5rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--zylen-line);
+  color: var(--zylen-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.zylen-login-foot__code {
+  font-family: Consolas, ui-monospace, monospace;
+  font-size: 0.85rem;
+  background: var(--zylen-bg);
+  border: 1px solid var(--zylen-line);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+  white-space: nowrap;
+}
+
+/* ---------- Primary buttons across the admin ---------- */
+.btn--style-primary {
+  background-color: var(--zylen-accent);
+  color: #fff;
+  border-radius: 8px;
+}
+.btn--style-primary:hover:not(:disabled),
+.btn--style-primary:focus-visible:not(:disabled) {
+  background-color: var(--zylen-accent-hover);
+  color: #fff;
+}
+.login__form .form-submit .btn { width: 100%; margin-top: 1.25rem; font-weight: 600; }

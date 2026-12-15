@@ -14,16 +14,19 @@ import {
   ParagraphFeature,
   UnderlineFeature,
   UnorderedListFeature,
+  UploadFeature,
   lexicalEditor,
 } from '@payloadcms/richtext-lexical';
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
 import { ORG_ROLE_OPTIONS, isPlatformAdmin, isPlatformStaff } from './access/roles';
 import { ApiKeys } from './collections/ApiKeys';
 import { Articles } from './collections/Articles';
+import { Media } from './collections/Media';
 import { Organisations } from './collections/Organisations';
 import { Users } from './collections/Users';
-import { MEMBERSHIPS_FIELD, ORGANISATIONS_SLUG, TENANT_FIELD } from './constants';
+import { MEDIA_SLUG, MEMBERSHIPS_FIELD, ORGANISATIONS_SLUG, TENANT_FIELD } from './constants';
 import { migrations } from './migrations';
 import type { Config } from './payload-types';
 
@@ -54,10 +57,17 @@ export default buildConfig({
   serverURL: process.env.NEXT_PUBLIC_SERVER_URL || undefined,
   admin: {
     user: Users.slug,
+    // One light theme, matching the organisation sign-in pages (src/app/(site)/site.css).
+    theme: 'light',
     meta: { titleSuffix: ' — Zylen CMS', robots: 'noindex, nofollow' },
+    components: {
+      graphics: { Logo: '/components/admin/Logo#Logo', Icon: '/components/admin/Icon#Icon' },
+      beforeLogin: ['/components/admin/BeforeLogin#BeforeLogin'],
+      afterLogin: ['/components/admin/AfterLogin#AfterLogin'],
+    },
     importMap: { baseDir: dirname, importMapFile: path.resolve(dirname, 'app/(payload)/admin/importMap.ts') },
   },
-  collections: [Articles, ApiKeys, Organisations, Users],
+  collections: [Articles, Media, ApiKeys, Organisations, Users],
   editor: lexicalEditor({
     // Only what the API's HTML renderer outputs (src/lib/lexical-html.ts).
     features: () => [
@@ -70,6 +80,8 @@ export default buildConfig({
       OrderedListFeature(),
       BlockquoteFeature(),
       LinkFeature({ enabledCollections: [] }),
+      // Images inside the article body, from the organisation's image library.
+      UploadFeature({ enabledCollections: [MEDIA_SLUG] }),
       FixedToolbarFeature(),
       InlineToolbarFeature(),
     ],
@@ -102,7 +114,23 @@ export default buildConfig({
       collections: {
         articles: {},
         'api-keys': {},
+        [MEDIA_SLUG]: {},
       },
+    }),
+    // Production stores images in Vercel Blob (BLOB_READ_WRITE_TOKEN is set when a Blob store is
+    // connected to the project). Without the token, files go to the local ./media folder.
+    vercelBlobStorage({
+      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+      // Same database columns with or without the token, so one set of migrations fits both.
+      alwaysInsertFields: true,
+      addRandomSuffix: true,
+      collections: {
+        // Files are public on Vercel Blob; serve them from there, not through the CMS.
+        [MEDIA_SLUG]: { prefix: 'media', disablePayloadAccessControl: true },
+      },
+      // Browsers upload straight to Blob, past Vercel's 4.5 MB request limit.
+      clientUploads: { access: ({ req }) => Boolean(req.user) },
     }),
   ],
   sharp,

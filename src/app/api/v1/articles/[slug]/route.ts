@@ -1,5 +1,5 @@
 /* GET /api/v1/articles/{slug} — one published article of the key's organisation. */
-import { ARTICLES_SLUG, authenticate, errorResponse, json, publishedWhere, serialiseArticle } from '@/lib/public-api';
+import { ARTICLES_SLUG, authenticate, errorResponse, json, loadImages, publishedWhere, serialiseArticle } from '@/lib/public-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,5 +18,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   });
   const article = result.docs[0];
   if (!article) return errorResponse(404, 'Article not found.');
-  return json({ article: serialiseArticle(article, organisation, true) });
+  const images = await loadImages(payload, organisation.id, [article], true, new URL(request.url).origin);
+  return json({ article: serialiseArticle(article, organisation, true, images) });
 }

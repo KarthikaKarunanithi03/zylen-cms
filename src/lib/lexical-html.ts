@@ -1,8 +1,10 @@
 /**
  * Lexical rich text → safe HTML, by allow-list: paragraph, h2/h3, bold/italic/underline,
- * lists, quote, line breaks and links with safe protocols. Unknown nodes render nothing,
- * and every text value is escaped, so no raw HTML, scripts or iframes can come through.
+ * lists, quote, line breaks, links with safe protocols, and images from the organisation's
+ * image library. Unknown nodes render nothing, and every text value is escaped, so no raw HTML,
+ * scripts or iframes can come through.
  */
+type Id = string | number;
 type Node = {
   type?: string;
   tag?: string;
@@ -10,9 +12,21 @@ type Node = {
   text?: string;
   format?: number | string;
   url?: string;
+  relationTo?: string;
+  value?: Id | { id?: Id } | null;
   fields?: { url?: string; newTab?: boolean; linkType?: string };
   children?: Node[];
 };
+
+/** An image as the renderer needs it: an absolute http(s) URL plus its text. */
+export type HtmlImage = { url: string; alt: string; width?: number | null; height?: number | null; caption?: string | null };
+
+export type RenderOptions = {
+  /** Looks up an image by id. Return undefined for images that must not be shown (e.g. another organisation's). */
+  image?: (id: Id) => HtmlImage | undefined;
+};
+
+const IMAGE_COLLECTION = 'media';
 
 const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 const IS_BOLD = 1;
@@ -39,11 +53,41 @@ export function safeUrl(raw: unknown): string | null {
   }
 }
 
-function children(node: Node): string {
-  return Array.isArray(node.children) ? node.children.map(render).join('') : '';
+function idOf(value: Node['value']): Id | null {
+  if (value == null) return null;
+  if (typeof value === 'object') return value.id ?? null;
+  return value;
 }
 
-function render(node: Node): string {
+/** Ids of every image placed in the rich text, so callers can load them in one query. */
+export function imageIds(value: unknown): Id[] {
+  const ids = new Set<Id>();
+  const walk = (node: Node | undefined) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'upload' && node.relationTo === IMAGE_COLLECTION) {
+      const id = idOf(node.value);
+      if (id != null) ids.add(id);
+    }
+    if (Array.isArray(node.children)) node.children.forEach(walk);
+  };
+  if (value && typeof value === 'object') walk((value as { root?: Node }).root);
+  return [...ids];
+}
+
+function imageHtml(node: Node, options: RenderOptions): string {
+  if (node.relationTo !== IMAGE_COLLECTION) return '';
+  const id = idOf(node.value);
+  const image = id == null ? undefined : options.image?.(id);
+  const src = image ? safeUrl(image.url) : null;
+  if (!image || !src || !/^https?:/.test(src)) return '';
+  const size = (name: string, v: number | null | undefined) => (typeof v === 'number' && v > 0 ? ` ${name}="${Math.round(v)}"` : '');
+  const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${size('width', image.width)}${size('height', image.height)} loading="lazy" decoding="async">`;
+  const caption = image.caption?.trim() ? `<figcaption>${escapeHtml(image.caption.trim())}</figcaption>` : '';
+  return `<figure>${img}${caption}</figure>`;
+}
+
+function render(node: Node, options: RenderOptions): string {
+  const children = (n: Node) => (Array.isArray(n.children) ? n.children.map((c) => render(c, options)).join('') : '');
   switch (node.type) {
     case 'root':
       return children(node);
@@ -63,6 +107,8 @@ function render(node: Node): string {
       return `<li>${children(node)}</li>`;
     case 'linebreak':
       return '<br>';
+    case 'upload':
+      return imageHtml(node, options);
     case 'link':
     case 'autolink': {
       const href = safeUrl(node.fields?.url ?? node.url);
@@ -83,8 +129,8 @@ function render(node: Node): string {
   }
 }
 
-export function lexicalToHtml(value: unknown): string {
+export function lexicalToHtml(value: unknown, options: RenderOptions = {}): string {
   if (!value || typeof value !== 'object') return '';
   const root = (value as { root?: Node }).root;
-  return root ? render(root) : '';
+  return root ? render(root, options) : '';
 }

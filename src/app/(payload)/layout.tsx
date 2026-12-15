@@ -5,6 +5,7 @@ import { RootLayout, handleServerFunctions } from '@payloadcms/next/layouts';
 import type { ServerFunctionClient } from 'payload';
 import type { ReactNode } from 'react';
 import { importMap } from './admin/importMap';
+import './custom.css';
 
 const serverFunction: ServerFunctionClient = async function (args) {
   'use server';
